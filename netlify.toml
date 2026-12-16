@@ -1,0 +1,9 @@
+# Static site: no build step, publish the dist folder.
+[build]
+  publish = "dist"
+  command = ""
+
+[[headers]]
+  for = "/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
