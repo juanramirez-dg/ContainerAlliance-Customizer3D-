@@ -311,6 +311,22 @@ function grouped(interactive=true){
  return sectionTitle(wallName(w))+parts.map(o=>btn('edit:'+o.i,(plan?'<i class="planNum" aria-label="Plan number '+(o.i+1)+'">'+(o.i+1)+'</i><img class="planThumb" src="./thumb/'+o.id+'.webp" alt="">':ic(partIcon(o.id)))+'<span>'+partName(o)+'<small>'+fromEnd(o.x,o.wall)+' from '+originLabel(o.wall)+crossLabel(o)+'</small></span>'+ic('right'),'part')).join('')
  }).join('')
 }
+const buildCount=d=>d.items.length+' part'+(d.items.length===1?'':'s')+' · 3 finishes'
+// Read-only parts list for Quote and Confirmation, from the same data as Review's "Your build".
+// compact: repeated parts on a wall merge into one row ("Sliding window ×2"); after 5 rows the rest fold under "+N more".
+function summaryParts(compact){
+ const rows=[]
+ for(const w of ['A','B','E','Roof','Interior','Ceiling','Cargo']){
+  const parts=data.items.filter(o=>o.wall===w).sort((a,b)=>a.x-b.x)
+  const sets=compact?Object.values(parts.reduce((m,o)=>{(m[partName(o)]??=[]).push(o);return m},{})):parts.map(o=>[o])
+  sets.forEach((set,i)=>{
+   const o=set[0],cross=set.every(p=>crossLabel(p)===crossLabel(o))?crossLabel(o):''
+   rows.push((i?'':sectionTitle(wallName(w)))+'<div class="part static">'+ic(partIcon(o.id))+'<span>'+partName(o)+(set.length>1?' ×'+set.length:'')+'<small>'+set.map(p=>fromEnd(p.x,w)).join(', ')+' from '+originLabel(w)+cross+'</small></span></div>')
+  })
+ }
+ if(!compact||rows.length<=5)return rows.join('')
+ return rows.slice(0,5).join('')+'<details class="moreParts"><summary>+'+(rows.length-5)+' more</summary>'+rows.slice(5).join('')+'</details>'
+}
 function startingPanel(){
  return '<div class="label">Design &nbsp; / &nbsp; '+sizes[data.base]+'</div><h1>How will you use your container?</h1><p>Choose a layout to customize or start with an empty container.</p><div class="presetGrid">'+options.map(([name,image,desc])=>{
  let ok=available(preset(name))
@@ -407,18 +423,18 @@ async function checkout(){
  if(countMods(data)){custom=true;sync()}
  }
  document.body.className='checkout'
- let thumb='<img class="summaryphoto" src="'+gallery.Overview+'" alt="Your container"><div class="row"><h2>'+buildName+'</h2>'+btn('editdesign','Edit in 3D','text')+'</div><p>'+sizes[data.base]+' · Qty '+data.qty+' · '+countMods(data)+' modifications</p>'
+ let thumb='<img class="summaryphoto" src="'+gallery.Overview+'" alt="Your container"><div class="row"><h2>'+buildName+'</h2>'+btn('editdesign','Edit in 3D','text')+'</div><p>'+sizes[data.base]+' · Qty '+data.qty+' · '+buildCount(data)+'</p>'
  if(mode==='review'){
  root.innerHTML='<div class="review"><div class="row"><h1>Review your build</h1>'+btn('editdesign','Edit in 3D','outline')+'</div><p>Check each view before requesting a quote.</p><img class="largeview" src="'+gallery.Overview+'" alt="Overview"><div class="thumbs">'+Object.entries(gallery).map(([t,url])=>btn('reviewphoto:'+t,'<img src="'+url+'" alt="">'+({'Side A':'Front','Side B':'Back'}[t]||t),t==='Overview'?'selected':'')).join('')+'</div>'+sheet()+'</div><div class="paper"><h2>Your build</h2>'+line('Container',sizes[data.base]+' · '+(data.condition||'One-trip'))+line('Quantity',qty())+grouped()+sectionTitle('Paint & finishes')+finishes()+'<div class="benefits">'+badge('check','Placement checked')+'<p>Pricing and delivery are confirmed separately.</p></div>'+btn('delivery','Continue to quote'+ic('arrow'),'primary wide')+btn('product','Save and return to product','text wide')+btn('download',ic('download')+'Download summary','text wide')+'</div>'
  }else if(mode==='delivery'){
- root.innerHTML='<div class="paper">'+back('Review build','review')+'<h1>Where should we send your quote?</h1><p>Demo only. Use sample details. No information will be sent.</p><form id="delivery"><label>Buy or rent<select name="intent"><option>Buy container</option><option>Rent container</option></select></label><label>When do you need it?<select name="timing"><option>1–2 months</option><option>ASAP</option><option>3+ months</option><option>Just exploring</option></select></label><label>Delivery ZIP<input name="zip" required pattern="[0-9]{5}" inputmode="numeric" value="93101"></label><label>Delivery site (optional)<input name="site" placeholder="Access or site details"></label><label>Full name<input required name="name" value="Alex Morgan"></label><label>Company (optional)<input name="company"></label><label>Email<input type="email" required name="email" value="alex@example.com"></label><label>Phone<input name="phone" type="tel" value="(805) 555-0149"></label><label>Best way to reach you<select name="method"><option>Email</option><option>Phone</option><option>Text message</option></select></label><label class="notes">Anything else? (optional)<textarea name="notes" placeholder="Special requests or questions"></textarea></label><button type="submit" class="primary">Simulate quote request '+ic('arrow')+'</button></form></div><div class="paper">'+thumb+finishes()+btn('download',ic('download')+'Download summary','wide outline returnbuild')+'</div>'
+ root.innerHTML='<div class="paper">'+back('Review build','review')+'<h1>Where should we send your quote?</h1><p>Demo only. Use sample details. No information will be sent.</p><form id="delivery"><label>Buy or rent<select name="intent"><option>Buy container</option><option>Rent container</option></select></label><label>When do you need it?<select name="timing"><option>1–2 months</option><option>ASAP</option><option>3+ months</option><option>Just exploring</option></select></label><label>Delivery ZIP<input name="zip" required pattern="[0-9]{5}" inputmode="numeric" value="93101"></label><label>Delivery site (optional)<input name="site" placeholder="Access or site details"></label><label>Full name<input required name="name" value="Alex Morgan"></label><label>Company (optional)<input name="company"></label><label>Email<input type="email" required name="email" value="alex@example.com"></label><label>Phone<input name="phone" type="tel" value="(805) 555-0149"></label><label>Best way to reach you<select name="method"><option>Email</option><option>Phone</option><option>Text message</option></select></label><label class="notes">Anything else? (optional)<textarea name="notes" placeholder="Special requests or questions"></textarea></label><button type="submit" class="primary">Simulate quote request '+ic('arrow')+'</button></form></div><div class="paper">'+thumb+summaryParts(true)+sectionTitle('Paint & finishes')+finishes()+btn('download',ic('download')+'Download summary','wide outline returnbuild')+'</div>'
  let f=$('#delivery')
  if(request)for(let [k,v] of Object.entries(request))f.elements.namedItem(k).value=v
  const keep=()=>request=Object.fromEntries(new FormData(f))
  f.oninput=keep;f.onchange=()=>{f.elements.phone.required=f.elements.method.value!=='Email';keep()}
  f.onsubmit=e=>{e.preventDefault();keep();go('done')}
  }else{
- root.innerHTML='<div class="paper complete"><div class="success">'+ic('check')+'</div><h1>Your quote preview is ready</h1><p>Simulation complete. No request was sent or payment taken.</p>'+thumb+finishes()+line('Delivery ZIP',request.zip)+line('Timing',request.timing)+line('Contact method',request.method)+line('Request',request.intent)+btn('download',ic('download')+'Download summary','wide outline returnbuild')+btn('delivery','Edit contact details','text wide')+btn('product','Return to product','primary wide')+'</div>'
+ root.innerHTML='<div class="paper complete"><div class="success">'+ic('check')+'</div><h1>Your quote preview is ready</h1><p>Simulation complete. No request was sent or payment taken.</p>'+thumb+summaryParts(false)+sectionTitle('Paint & finishes')+finishes()+sectionTitle('Contact & delivery')+line('Delivery ZIP',request.zip)+line('Timing',request.timing)+line('Contact method',request.method)+line('Request',request.intent)+btn('download',ic('download')+'Download summary','wide outline returnbuild')+btn('delivery','Edit contact details','text wide')+btn('product','Return to product','primary wide')+'</div>'
  }
  window.scrollTo(0,0)
 }
@@ -601,7 +617,7 @@ document.addEventListener('click',async e=>{
  case 'export':return download('CA-design.json',JSON.stringify(v,null,2))
  case 'import':{let input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=async()=>{try{let obj=JSON.parse(await input.files[0].text());obj={...defaults,...obj};if(!validFinish(obj)||(obj.condition&&!['One-trip','Cargo-worthy','Wind & watertight'].includes(obj.condition))||![1,9,10,11].includes(obj.base)||!Object.keys(colors).includes(obj.paint)||!Number.isInteger(obj.qty)||obj.qty<1||obj.qty>99||!Array.isArray(obj.items)||obj.items.length>80||!obj.items.every((o,i)=>Number.isInteger(o.id)&&partName(o)&&['A','B','E','Roof','Interior','Ceiling','Cargo'].includes(o.wall)&&Number.isFinite(o.x)&&Math.abs(o.x/.3048-Math.round(o.x/.3048))<.005&&fits(o,i,obj.items,cat[obj.base][1],cat[obj.base][3])))throw Error();obj.items.forEach(o=>o.x=Math.round(o.x/.3048)*.3048);commit(obj);enter('design')}catch{toast('Invalid design or overlapping parts.')}};input.click();return}
  case 'simulate':return $('#delivery').requestSubmit()
- case 'download':return download('CA-summary.txt',['Container Alliance | Quote preview','Simulation only · No request sent',sizes[v.base]+' Shipping Container × '+v.qty,'Condition: '+(v.condition||'One-trip'),'Exterior: '+colors[v.paint],'Interior paint: '+interiorColors[v.insidePaint],'Flooring: '+v.floor,'Modifications per container:',...v.items.map(o=>partName(o)+' | '+wallName(o.wall)+' | '+fromEnd(o.x,o.wall)+' from '+originLabel(o.wall)+crossLabel(o)+''),...(request?['ZIP: '+request.zip,request.timing,request.method]:[])].join('\n'))
+ case 'download':return download('CA-summary.txt',['Container Alliance | Quote preview','Simulation only · No request sent',sizes[v.base]+' Shipping Container × '+v.qty,'Condition: '+(v.condition||'One-trip'),'Exterior: '+colors[v.paint],'Interior paint: '+interiorColors[v.insidePaint],'Flooring: '+v.floor,'','Parts per container ('+buildCount(v)+'):',...['A','B','E','Roof','Interior','Ceiling','Cargo'].flatMap(w=>{const ps=v.items.filter(o=>o.wall===w).sort((a,b)=>a.x-b.x);return ps.length?[wallName(w)+':',...ps.map(o=>'  - '+partName(o)+' | '+fromEnd(o.x,o.wall)+' from '+originLabel(o.wall)+crossLabel(o))]:[]}),'',...(request?['ZIP: '+request.zip,request.timing,request.method]:[])].join('\n'))
  default:return
  }
  saveMovement()

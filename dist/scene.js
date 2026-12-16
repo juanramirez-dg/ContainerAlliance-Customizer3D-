@@ -373,6 +373,11 @@ export function photos(){
  for(const [key,dir] of Object.entries({Overview:[.52,.32,1],'Side A':[0,0,1],'Side B':[0,0,-1],...(current.children.some(o=>o.userData.wall==='E')?{'Closed end':[-1,0,0]}:{}),...(current.children.some(o=>o.userData.wall==='Roof')?{Roof:[0,1,.001]}:{}),'Cargo doors':[1,.07,0]})){
   let distance=key==='Roof'?ht*.51+1+Math.max((len+1.3)/1.54,3.8)*1.85:key==='Cargo doors'||key==='Closed end'?len/2+ht*2.45:Math.max((len+1.4)/1.54,ht+2.0)*2.04
   let center=new T.Vector3(0,ht*.49,0)
+  // Keep the sun on the camera's side and turn the room light with it,
+  // so every photographed side is lit like the front and shows its real paint.
+  const turn=key==='Overview'||key==='Roof'?0:Math.atan2(dir[0],dir[2])
+  sun.position.set(4*Math.cos(turn)+5*Math.sin(turn),9,5*Math.cos(turn)-4*Math.sin(turn))
+  scene.environmentRotation.y=turn
   cam.position.set(...dir).normalize().multiplyScalar(distance).add(center);cam.lookAt(center);r.render(scene,cam)
   out[key]=r.domElement.toDataURL('image/webp',.91)
  }
@@ -380,6 +385,7 @@ export function photos(){
   cut(true);const dist=Math.max((len+1.4)/1.54,ht+2.3)*2.04;cam.position.set(0,ht*.49+dist*.31,dist);cam.lookAt(0,ht*.49,0);r.render(scene,cam)
   out.Interior=r.domElement.toDataURL('image/webp',.91);cut(false)
  }
+ sun.position.set(4,9,5);scene.environmentRotation.y=0
  for(const a of current.userData.actions)a.apply(a.value);r.setPixelRatio(ratio);r.setSize(prev.x,prev.y,false);dirty=true;return out
 }
 

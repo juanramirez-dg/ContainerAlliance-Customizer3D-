@@ -172,3 +172,5 @@ footer{padding:14px 20px 18px;display:block}footer .row{font-size:12px;margin-bo
 /* 2D plan: numbered markers in the build list match the plan */
 .part .planNum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font:600 12px/24px "Open Sans",sans-serif;font-style:normal;text-align:center}
 .part .planThumb{flex:none;width:44px;height:40px;object-fit:cover;background:#fff;border:1px solid var(--line);border-radius:6px}
+
+.paper .part.static{cursor:default}.paper .part.static>svg{flex:none;width:18px;height:18px;color:#174984}.moreParts summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600;padding:6px 0;list-style:none}.moreParts summary::-webkit-details-marker{display:none}.moreParts[open] summary{display:none}
