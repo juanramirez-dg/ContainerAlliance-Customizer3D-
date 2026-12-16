@@ -168,3 +168,7 @@ footer{padding:14px 20px 18px;display:block}footer .row{font-size:12px;margin-bo
 .preset .presetList li:before{content:"•";margin-right:6px}
 .preset .presetFits{display:flex;align-items:center;gap:6px;margin-top:auto;padding:8px 8px 0;font:400 12px/1.4 "Open Sans",sans-serif;color:#6b7380}
 .preset .presetFits svg{width:14px;height:14px;flex:none}
+
+/* 2D plan: numbered markers in the build list match the plan */
+.part .planNum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font:600 12px/24px "Open Sans",sans-serif;font-style:normal;text-align:center}
+.part .planThumb{flex:none;width:44px;height:40px;object-fit:cover;background:#fff;border:1px solid var(--line);border-radius:6px}

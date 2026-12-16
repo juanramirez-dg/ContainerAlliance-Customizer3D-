@@ -258,6 +258,8 @@ function planDimensions(v,y,h,scale){
  }
  return '<g pointer-events="none">'+markup+'</g>'
 }
+// Numbered marker shared by the 2D plan and the build list.
+const pin=(cx,cy,n)=>'<circle cx="'+cx+'" cy="'+cy+'" r="12" fill="#095ed9"/><text x="'+cx+'" y="'+(cy+4.5)+'" fill="white" font-size="12" font-weight="600">'+n+'</text>'
 function showPlan(v){
  let L=length(),scale=760/L,h=Math.min(290,2.44*scale),y=270-h/2
  $('#plan').innerHTML='<svg viewBox="0 0 1000 550" role="img" aria-label="Top view, Side B above and Side A below"><g text-anchor="middle" font-size="19" fill="currentColor"><rect x="120" y="'+y+'" width="760" height="'+h+'" fill="white" stroke="currentColor" stroke-width="6"/><path d="M865 '+y+'v'+h+'" stroke="currentColor" stroke-width="4"/><text x="500" y="40">BACK WALL</text><text x="500" y="517">FRONT WALL</text>'+(measure?planDimensions(v,y,h,scale):'')+'<text transform="translate(918 270) rotate(90)">Cargo doors</text>'+v.items.map((o,i)=>{
@@ -268,9 +270,9 @@ function showPlan(v){
  }
  if(o.wall==='E'){
   const cy=270+o.x*h/2.44,size=width(o.id)*h/2.44
-  return '<g data-act="edit:'+i+'"><rect x="111" y="'+(cy-size/2)+'" width="18" height="'+size+'" rx="3" fill="#095ed9"/><text x="84" y="'+(cy+6)+'" font-size="16">'+(i+1)+'</text></g>'
+  return '<g data-act="edit:'+i+'"><rect x="111" y="'+(cy-size/2)+'" width="18" height="'+size+'" rx="3" fill="#095ed9"/>'+pin(96,cy,i+1)+'</g>'
  }
- let x=500+o.x*scale,t=o.wall==='A'?1:-1,yy=270+t*h/2,w=width(o.id)*scale;return '<g data-act="edit:'+i+'"><rect x="'+(x-w/2)+'" y="'+(yy-9)+'" width="'+w+'" height="18" rx="3" fill="#095ed9"/><text y="'+(yy+36*t+6)+'" x="'+x+'" font-size="16">'+(i+1)+'</text></g>'}).join('')+'</g></svg>'
+ let x=500+o.x*scale,t=o.wall==='A'?1:-1,yy=270+t*h/2,w=width(o.id)*scale;return '<g data-act="edit:'+i+'"><rect x="'+(x-w/2)+'" y="'+(yy-9)+'" width="'+w+'" height="18" rx="3" fill="#095ed9"/>'+pin(x,yy+24*t,i+1)+'</g>'}).join('')+'</g></svg>'
 }
 const card=(act,id,title,desc)=>btn(act,'<img src="./thumb/'+id+'.webp" alt=""><span><b>'+title+'</b><small>'+desc+'</small></span>'+ic('right'),'card')
 const row=(title,action='')=>'<div class="row section"><h3>'+title+'</h3>'+action+'</div>'
@@ -306,7 +308,7 @@ function grouped(interactive=true){
  return ['A','B','E','Roof','Interior','Ceiling','Cargo'].map(w=>{
  const parts=data.items.map((o,i)=>({...o,i})).filter(o=>o.wall===w).sort((a,b)=>a.x-b.x)
  if(!parts.length)return ''
- return sectionTitle(wallName(w))+parts.map(o=>btn('edit:'+o.i,ic(partIcon(o.id))+'<span>'+partName(o)+'<small>'+fromEnd(o.x,o.wall)+' from '+originLabel(o.wall)+crossLabel(o)+'</small></span>'+ic('right'),'part')).join('')
+ return sectionTitle(wallName(w))+parts.map(o=>btn('edit:'+o.i,(plan?'<i class="planNum" aria-label="Plan number '+(o.i+1)+'">'+(o.i+1)+'</i><img class="planThumb" src="./thumb/'+o.id+'.webp" alt="">':ic(partIcon(o.id)))+'<span>'+partName(o)+'<small>'+fromEnd(o.x,o.wall)+' from '+originLabel(o.wall)+crossLabel(o)+'</small></span>'+ic('right'),'part')).join('')
  }).join('')
 }
 function startingPanel(){
